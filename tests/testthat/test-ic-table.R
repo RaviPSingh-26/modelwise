@@ -1,0 +1,40 @@
+test_that("AIC, BIC and weights are correct", {
+  d <- mw_simulate(300)
+  m1 <- lm(y_cont ~ x1, data = d); m2 <- lm(y_cont ~ x1 + x2, data = d)
+  res <- mw_ic_table(list(a = m1, b = m2))
+  expect_equal(res$AIC[res$model == "a"], AIC(m1))
+  expect_equal(res$BIC[res$model == "b"], BIC(m2))
+  expect_equal(sum(res$w_AIC), 1)
+  expect_equal(sum(res$w_BIC), 1)
+  expect_equal(min(res$dAIC), 0)
+  expect_equal(res$model[1], "b")
+})
+
+test_that("unnamed models get names and unequal n triggers a note", {
+  d <- mw_simulate(300)
+  m1 <- lm(y_cont ~ x1, data = d); m2 <- lm(y_cont ~ x1, data = d[1:200, ])
+  res <- mw_ic_table(list(m1, m2))
+  expect_true(all(grepl("^model", res$model)))
+  expect_false(attr(res, "same_n"))
+  expect_output(print(res), "different numbers of rows")
+})
+
+test_that("the Jacobian correction changes which transformed model wins fairly", {
+  d <- mw_simulate(400)
+  m_raw <- lm(y_pos ~ x1, data = d); m_log <- lm(log(y_pos) ~ x1, data = d)
+  naive <- mw_ic_table(list(raw = m_raw, log = m_log))
+  fixed <- mw_ic_table(list(raw = m_raw, log = m_log), loglik_adjust = c(log = mw_jacobian(d$y_pos, 0)))
+  expect_equal(fixed$loglik[fixed$model == "log"], as.numeric(logLik(m_log)) - sum(log(d$y_pos)))
+  expect_equal(naive$model[1], "log")
+  expect_equal(fixed$model[1], "log")
+  expect_lt(abs(fixed$dAIC[2]), abs(naive$dAIC[2]))
+})
+
+test_that("input validation works", {
+  d <- mw_simulate(100)
+  m <- lm(y_cont ~ x1, data = d)
+  expect_error(mw_ic_table(list()), "non-empty")
+  expect_error(mw_ic_table(m), "plain list")
+  expect_error(mw_ic_table(list(a = m), loglik_adjust = c(zzz = 1)), "not in")
+  expect_error(mw_jacobian(c(-1, 2), 0), "positive")
+})

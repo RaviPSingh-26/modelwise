@@ -1,0 +1,107 @@
+---
+title: "Getting started with modelwise"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with modelwise}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height = 5)
+library(modelwise)
+```
+
+`modelwise` helps you choose a model for your outcome, check it, and read the
+results in plain language. This short tour uses a built-in simulated dataset
+in which flights on the same day share a random effect.
+
+```{r}
+d <- mw_simulate(500)
+head(d, 3)
+```
+
+## 1. Look at the outcome
+
+```{r}
+mw_describe(d[c("y_cont", "y_pos", "y_count")])
+```
+
+The notes tell you what each pattern suggests: here the positive variable is
+right-skewed and the counts have more spread than a Poisson model allows.
+
+## 2. Ask which model to use
+
+```{r}
+mw_choose_model(d$y_count)
+```
+
+You can also name the outcome type, for example `mw_choose_model("binary")`.
+
+## 3. Check a linear model
+
+```{r}
+fit <- lm(y_cont ~ x1 + x2, data = d)
+res <- mw_check_lm(fit, cluster = d$group)
+res
+```
+
+The independence check fails because observations in the same group are
+alike. Diagnostic plots are one call away:
+
+```{r}
+plot(res)
+```
+
+## 4. Use robust standard errors
+
+```{r}
+mw_robust_se(fit, cluster = d$group)
+```
+
+The intercept's standard error grows when group effects are respected.
+
+## 5. Binary outcomes: odds ratios
+
+```{r}
+fit_b <- glm(y_bin ~ x1 + x2, family = binomial, data = d)
+mw_odds_ratios(fit_b, increments = c(x1 = 0.5))
+```
+
+## 6. Count outcomes: dispersion
+
+```{r}
+fit_p <- glm(y_count ~ x1, family = poisson, data = d)
+mw_dispersion(fit_p)
+```
+
+Strong overdispersion means Poisson standard errors are too small. A negative
+binomial model fixes this:
+
+```{r}
+fit_nb <- MASS::glm.nb(y_count ~ x1, data = d)
+mw_dispersion(fit_nb)
+```
+
+## 7. Compare models fairly
+
+```{r}
+mw_ic_table(list(poisson = fit_p, negbin = fit_nb))
+```
+
+When one model uses a transformed response, correct the log-likelihood with
+`mw_jacobian()`:
+
+```{r}
+m_raw <- lm(y_pos ~ x1, data = d)
+m_log <- lm(log(y_pos) ~ x1, data = d)
+mw_ic_table(list(raw = m_raw, log = m_log),
+            loglik_adjust = c(log = mw_jacobian(d$y_pos, 0)))
+```
+
+## 8. Learn the concepts
+
+```{r}
+mw_concept()
+mw_concept("overdispersion")
+```

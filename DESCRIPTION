@@ -11,3 +11,9 @@ Description: A small toolkit that guides users through a regression workflow.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
+Depends: R (>= 4.0.0)
+Imports: stats, graphics
+Suggests: knitr, MASS, rmarkdown, sandwich, testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.2
+VignetteBuilder: knitr
