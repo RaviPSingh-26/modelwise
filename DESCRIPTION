@@ -1,0 +1,13 @@
+Package: modelwise
+Title: Choose, Check and Explain Regression Models
+Version: 0.1.0
+Authors@R: 
+    person("Ravi Pratap", "Singh", , "26ravipratapsingh@gmail.com", role = c("aut", "cre"))
+Description: A small toolkit that guides users through a regression workflow.
+    It recommends a model family for continuous, positive, binary and count
+    outcomes, checks the assumptions of linear and count models, reports
+    robust standard errors and odds ratios, compares models with information
+    criteria, and explains each result in plain language.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
